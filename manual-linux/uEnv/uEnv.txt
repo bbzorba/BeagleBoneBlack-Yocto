@@ -1,0 +1,14 @@
+# Start from the microSD card, kernel and files of a BeagleBoard image on partition 3.
+# Format: name=value (U-Boot reads it with "env import -t", "setenv" lines do not work).
+loadaddr=0x82000000
+fdtaddr=0x88000000
+rdaddr=0x88080000
+
+console=ttyO0,115200n8
+uname_r=5.10.168-ti-r83
+
+serverip=192.168.7.1
+ipaddr=192.168.7.2
+
+netboot=echo Booting from microSD ...; mmc dev 0; mmc rescan; setenv bootargs console=ttyS0,115200n8 root=/dev/mmcblk0p3 rw rootfstype=ext4 rootwait; load mmc 0:3 ${loadaddr} /boot/vmlinuz-${uname_r}; load mmc 0:3 ${fdtaddr} /boot/dtbs/${uname_r}/am335x-boneblack.dtb; load mmc 0:3 ${rdaddr} /boot/initrd.img-${uname_r}; bootz ${loadaddr} ${rdaddr}:${filesize} ${fdtaddr}
+uenvcmd=run netboot

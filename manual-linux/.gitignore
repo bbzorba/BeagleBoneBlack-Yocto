@@ -1,0 +1,2 @@
+# the top-level "build*/" rule must not hide buildroot_scripts/ and buildroot_overlay/
+!build*/

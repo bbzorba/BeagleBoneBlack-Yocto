@@ -60,6 +60,7 @@ flowchart LR
 | Health check | `bbb-health` | Keeps or rejects a new system, history of the updates, start time |
 | Firewall counter | `bbb-blocked` | Only root may read the firewall: copies the number to a file |
 | Node service | `recipes-core/bbb-node/files/bbb-node.c`, `day.h` | Reports to the MQTT broker, watches the other nodes |
+| Example programs | `apps/`, `recipes-apps/bbb-apps/bbb-apps.bb` | LEDs through `/sys/class/leds`; started by hand, nothing depends on them |
 | Image | `recipes-core/images/bbb-image.bb` | Package list, users without passwords, read-only root |
 
 The unit files and scripts lie in `meta-bbb-hardened/recipes-core/bbb-system/files/` unless another path is given.
@@ -114,7 +115,7 @@ sequenceDiagram
         N->>F: save the ring to /data/node/day.bin
     end
     N->>Q: study_room/state (QoS 1, retained)
-    Q-->>N: confirmation, its delay is the broker's answer time
+    Q-->>N: confirmation, its delay is the broker's answer time (median of 1 h)
     alt connection lost
         N->>N: wait 5 s, doubled up to 300 s
         N->>Q: connect again, publish at once
@@ -255,7 +256,7 @@ flowchart TD
 | Boot variables | `sudo fw_printenv \| grep BOOT_` |
 | Serial console | 6-pin header J1, 3.3 V, 115200 8N1: MLO, U-Boot, kernel and systemd messages. No login there. Any key within 1 s stops U-Boot |
 | Without the board | `make emu`: the same image, boot script and update path in QEMU; console output in `build/emu/console.log` |
-| Logic of the 24 h memory | `cc -o t meta-bbb-hardened/recipes-core/bbb-node/files/test_day.c && ./t` |
+| Logic of the 24 h memory | `make test` (also the example programs) |
 
 | Sign | Likely cause |
 |---|---|
@@ -266,3 +267,34 @@ flowchart TD
 | New system unusable and the old one too | write the card again; `/data` is lost then |
 
 Not possible here: secure boot. The AM3358 on this board has no user keys, so the ROM starts any `MLO`.
+
+## 8. The classic way (`manual-linux/`)
+
+Separate from the Yocto system: the same board, every part built by its own script. No A/B copies, no signed updates.
+
+```mermaid
+flowchart LR
+    F["fetch_sources.sh"] --> U["build_uboot_image.sh<br/>MLO, u-boot.img 2025.01"]
+    F --> K["build_BBB_kernel.sh<br/>zImage, dtb, modules 5.10"]
+    F --> R["build_static / dynamic<br/>_rootfs_busybox.sh"]
+    F --> B["build_linux_buildroot.sh<br/>own U-Boot, kernel, sdcard.img"]
+    D["dts/<br/>CAN overlay"] --> K
+    K -- "modules" --> R
+    U --> C["copy_all_bins_to_sd.sh<br/>p1 BOOT, p3 rootfs"]
+    K --> C
+    R --> C
+```
+
+```mermaid
+sequenceDiagram
+    participant U as U-Boot
+    participant K as Kernel 5.10
+    participant I as BusyBox init
+    participant S as rcS and S?? scripts
+    U->>U: read extlinux.conf on p1
+    U->>K: zImage, device tree, initramfs
+    K->>I: /init
+    I->>S: rcS mounts proc, sys, dev and p3 (read-only, for the modules)
+    S->>S: S01logging, S02module (g_ether), S40network (eth0 fixed, usb0 DHCP)
+    I->>I: login on ttyS0
+```

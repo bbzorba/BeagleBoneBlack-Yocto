@@ -121,6 +121,7 @@ try:
     check("services are locked in (seccomp works)", "+SECCOMP" in q("systemctl --version") and q("ls /usr/lib/libseccomp.so.2") != "")
     rp = q("systemctl show -p MainPID --value bbb-node")
     check("node service runs without rights", "Seccomp:\t2" in q(f"sudo cat /proc/{rp}/status") and "CapEff:\t0000000000000000" in q(f"sudo cat /proc/{rp}/status"), q("systemctl is-active bbb-node"))
+    check("example programs are installed", q("bbb-hello") == "Hello World!" and q("sudo env LED_BASE=/nowhere bbb-led-control brightness 1; echo $?").endswith("1"))
     check("no login prompt", q("systemctl list-units '*getty@*' --no-legend --plain") == "")
     check("passwords locked", q("sudo cut -d: -f2 /etc/shadow | grep -vc '^[*!]'") == "0")
     check("no /dev/mem", q("ls /dev/mem 2>/dev/null") == "")

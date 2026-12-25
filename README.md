@@ -28,6 +28,7 @@ make emu       # start, update and all ways back, tested in QEMU
 make sdcard    # build/bbb-sdcard.img for the first start
 make flash BOARD=<address>
 make ssh BOARD=<address>
+make test      # tests of our own programs on the PC
 ```
 
 First start, either way:
@@ -40,6 +41,16 @@ First start, either way:
 The chip starts from the internal memory (eMMC) first. To start from the card: hold **S2** while the power comes on, or clear the old
 first-stage loader once (sector 256 of the eMMC; save it first, writing it back restores the old order).
 
+## What is in this repository
+
+| folder | content |
+|---|---|
+| `meta-bbb-hardened/`, `conf/`, `tools/` | the Yocto system: recipes, settings, build, update and test tools |
+| `apps/` | example programs, part of the image: `bbb-hello`, `sudo bbb-led-blink`, `sudo bbb-led-control brightness 0\|1`, `sudo bbb-led-control trigger none\|heartbeat\|timer` |
+| `dts/` | device tree overlay for CAN (`can0` on P9.24/P9.26); for the 5.10 kernel of `manual-linux/`, the kernel of the Yocto system has no CAN |
+| `docs/` | [pinout, serial header, links to the TI documents](docs/hardware.md) |
+| `manual-linux/` | the classic way without Yocto: [U-Boot, kernel 5.10, BusyBox, Buildroot one by one](manual-linux/README.md). To learn from, the Yocto build does not use it |
+
 ## What it reports
 
 `bbb-node` starts with the system and publishes once a minute to `<prefix>/study_room/state`:
@@ -47,7 +58,7 @@ first-stage loader once (sector 256 of the eMMC; save it first, writing it back 
 | field | meaning |
 |---|---|
 | `sys` | running copy (A/B), CPU, memory, data partition, Ethernet speed, seconds from kernel start to "healthy" |
-| `net` | answer time of the MQTT broker, minutes without it in the last 24 h |
+| `net` | answer time of the MQTT broker (median of the last hour), minutes without it in the last 24 h |
 | `up` | how much of the last 24 h the hub, the living room node and the bathroom node were online, in % |
 | `sec` | access attempts blocked by the firewall in the last 24 h (broadcasts do not count) |
 | `upd` | updates that stayed, updates that were taken back |
@@ -65,6 +76,10 @@ The 24 h values survive restarts and updates. The broker is public: no names, ad
 
 Only in the emulator: changed update refused, foreign signature refused, kernel file destroyed, new system without network.
 Not tested: power cut while an update is written, long-term run.
+
+`manual-linux/`, started on the board from RAM on 2026-12-25: U-Boot 2025.01, kernel 5.10, BusyBox (static and dynamic) and
+Buildroot, with Ethernet, `g_ether`, LEDs, `can0` (interface only, nothing connected) and SSH (Buildroot).
+Not tested on the board: a card written by these scripts (only in QEMU), its `MLO`, TFTP/NFS start, USB network with a PC.
 
 ## Hardening
 

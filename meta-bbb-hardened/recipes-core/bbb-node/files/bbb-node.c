@@ -30,10 +30,11 @@ static const char *host = "broker.hivemq.com";
 static const char *me = ROOT "/study_room";
 static char t_state[80], t_status[80];
 static volatile sig_atomic_t stop;
-static int connected, living_online, bath_limit = 660, state_mid = -1, broker_ms = -1;
+static int connected, living_online, bath_limit = 660, state_mid = -1;
 static int64_t sent_ms;
 static struct seen seen[NODES];
 static struct day day;
+static struct times answer;
 
 static int64_t mono_ms(void)
 {
@@ -223,7 +224,7 @@ static void publish_state(struct mosquitto *m)
         "\"sec\":{\"blocked\":%u},\"upd\":{\"ok\":%ld,\"back\":%ld}}",
         (long long)mono(), (long long)time(NULL), PERIOD, slot, cpu_pct(), mem_pct(), data_pct(),
         num(n[0], sizeof(n[0]), file_num("/sys/class/net/eth0/speed", -1)), num(n[1], sizeof(n[1]), file_num("/run/bbb/boot_s", -1)),
-        num(n[2], sizeof(n[2]), broker_ms), s.out, s.minutes,
+        num(n[2], sizeof(n[2]), times_median(&answer)), s.out, s.minutes,
         pct(a[HUB], sizeof(a[HUB]), s.up[HUB], s.known[HUB]), pct(a[LIVING], sizeof(a[LIVING]), s.up[LIVING], s.known[LIVING]),
         pct(a[BATH], sizeof(a[BATH]), s.up[BATH], s.known[BATH]), s.blocked, ok, back);
     if (l < 0 || l >= (int)sizeof(j))
@@ -265,7 +266,7 @@ static void on_publish(struct mosquitto *m, void *o, int mid)
 {
     (void)m, (void)o;
     if (mid == state_mid)
-        broker_ms = (int)(mono_ms() - sent_ms);  /* until the broker's confirmation; sent with the next report */
+        times_add(&answer, (int)(mono_ms() - sent_ms));  /* until the broker's confirmation; sent with the next report */
 }
 
 static void on_message(struct mosquitto *m, void *o, const struct mosquitto_message *g)

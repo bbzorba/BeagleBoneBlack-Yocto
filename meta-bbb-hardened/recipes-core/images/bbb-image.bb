@@ -1,7 +1,7 @@
 SUMMARY = "Hardened minimal image for the BeagleBone Black"
 LICENSE = "MIT"
 inherit core-image extrausers
-IMAGE_INSTALL = "packagegroup-core-boot openssh-sshd bbb-system bbb-node rauc libubootenv-bin kernel-image kernel-devicetree ${CORE_IMAGE_EXTRA_INSTALL}"
+IMAGE_INSTALL = "packagegroup-core-boot openssh-sshd bbb-system bbb-node bbb-apps rauc libubootenv-bin kernel-image kernel-devicetree ${CORE_IMAGE_EXTRA_INSTALL}"
 IMAGE_FEATURES = "read-only-rootfs"
 IMAGE_LINGUAS = ""
 # no loadable modules beyond what the image needs; nothing recommended that nobody asked for

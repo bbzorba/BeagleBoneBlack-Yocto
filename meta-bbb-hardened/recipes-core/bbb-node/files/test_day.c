@@ -36,6 +36,16 @@ int main(void)
     T(json_int("{\"period_s\":\"x\"}", "period_s", 7) == 7);
     T(json_int("{}", "period_s", 7) == 7);
     T(json_int("{\"period_s\":99999999999999999999}", "period_s", 7) == 999999999);
+    static struct times a;
+    T(times_median(&a) == -1);
+    times_add(&a, 500);
+    T(times_median(&a) == 500);
+    times_add(&a, 20);
+    times_add(&a, 90);
+    T(times_median(&a) == 90);
+    for (int i = 0; i < 60; i++)
+        times_add(&a, 1000 - i);
+    T(a.n == 60 && times_median(&a) == 971);
     printf("%d checks, %d failed\n", n, bad);
     return bad;
 }

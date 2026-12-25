@@ -5,13 +5,14 @@
 #   make emu      test start, update and going back in the emulator
 #   make flash    send the update to the board over Ethernet (BOARD=address)
 #   make ssh      open a shell on the board
+#   make test     tests of our programs on the PC, no board needed
 -include local.mk
 BOARD  ?= bbb.fritz.box
 DEPLOY := build/tmp/deploy/images/beaglebone-yocto
 KEYS   := keys
 SSH    := ssh -i $(KEYS)/admin -o IdentitiesOnly=yes -o UserKnownHostsFile=$(KEYS)/known_hosts -o StrictHostKeyChecking=accept-new admin@$(BOARD)
 
-.PHONY: keys fetch build sdcard emu flash ssh status
+.PHONY: keys fetch build sdcard emu flash ssh status test
 keys:
 	tools/make-keys.sh
 fetch:
@@ -30,3 +31,6 @@ status:
 	$(SSH) 'sudo rauc status; uptime; free -m'
 ssh:
 	$(SSH)
+test:
+	$(MAKE) -C apps test
+	cc -Wall -Wextra -Werror -o build/test_day meta-bbb-hardened/recipes-core/bbb-node/files/test_day.c && build/test_day

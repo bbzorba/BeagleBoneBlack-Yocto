@@ -44,6 +44,28 @@ static inline struct day_sum day_sum(const struct day *d, uint32_t now)
     return s;
 }
 
+/* the last hour of answer times; the median, because single values of a public broker jump between 20 ms and 2 s */
+struct times { int v[60], n, at; };
+static inline void times_add(struct times *t, int ms)
+{
+    t->v[t->at] = ms;
+    t->at = (t->at + 1) % 60;
+    t->n += t->n < 60;
+}
+static inline int times_median(const struct times *t)
+{
+    int s[60];
+    if (!t->n)
+        return -1;
+    for (int i = 0; i < t->n; i++) {  /* insertion sort */
+        int j = i;
+        for (; j && s[j - 1] > t->v[i]; j--)
+            s[j] = s[j - 1];
+        s[j] = t->v[i];
+    }
+    return s[t->n / 2];
+}
+
 /* When did a node last report, and what does that say now? limit: longest normal gap in seconds. */
 struct seen { int64_t last, since; };  /* last report; since when we are listening (0 = not connected) */
 static inline unsigned node_flags(const struct seen *s, int n, int64_t now, int limit)
