@@ -1,0 +1,1 @@
+PACKAGECONFIG = "mini-gmp"

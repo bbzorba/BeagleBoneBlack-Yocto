@@ -1,0 +1,13 @@
+[Unit]
+Description=Firewall
+DefaultDependencies=no
+After=local-fs.target
+Before=network-pre.target systemd-networkd.service sshd.socket sshd.service
+Wants=network-pre.target
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/nft -f /usr/share/bbb/firewall.nft
+[Install]
+WantedBy=sysinit.target
+RequiredBy=systemd-networkd.service

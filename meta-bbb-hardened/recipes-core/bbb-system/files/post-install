@@ -1,0 +1,5 @@
+#!/bin/sh
+# called by RAUC after an update: the next start is a trial (bbb-health)
+mkdir -p /data/rauc
+touch /data/rauc/update-pending
+sync

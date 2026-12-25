@@ -1,0 +1,12 @@
+[Unit]
+Description=Health check of the started system
+After=data.mount network.target sshd.socket rauc.service
+Requires=data.mount
+Before=boot-complete.target
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/libexec/bbb-health
+TimeoutStartSec=180
+[Install]
+RequiredBy=boot-complete.target

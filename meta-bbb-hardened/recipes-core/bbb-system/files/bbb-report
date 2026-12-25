@@ -1,0 +1,32 @@
+#!/bin/sh
+# State of the system for the website's Study room tab, every minute: MQTT over TLS, the broker's certificate is checked.
+# The broker is public: no names, addresses or keys in here.
+B="-h broker.hivemq.com -p 8883 --capath /etc/ssl/certs -q 1 -r"
+T=bbzorba/home-hub/v1/study_room
+# the emulator must not speak for the real node
+grep -q BeagleBone /proc/device-tree/model 2>/dev/null || T=bbzorba/home-hub/v1/emu_test
+slot=$(sed 's/.*rauc.slot=\([AB]\).*/\1/' /proc/cmdline)
+cpu() { awk '/^cpu /{t=0; for(i=2;i<=9;i++) t+=$i; print t, $5+$6}' /proc/stat; }
+report() {
+    set -- $(cpu)
+    k=0
+    while :; do
+        t0=$1 i0=$2
+        sleep "$pause"
+        pause=60
+        set -- $(cpu)
+        c=$(awk -v t=$(($1 - t0)) -v i=$(($2 - i0)) 'BEGIN{printf "%.1f", (t > 0) ? 100 * (t - i) / t : 0}')
+        m=$(awk '/^MemTotal/{t=$2} /^MemAvailable/{a=$2} END{printf "%.1f", 100 * (t - a) / t}' /proc/meminfo)
+        d=$(df -P /data | awk 'NR==2{print $5+0}')
+        n=$(cat /sys/class/net/e*/speed 2>/dev/null | head -n 1)
+        case "$n" in ''|-*) n=null ;; esac
+        printf '{"node":"study_room","fw":"@FW@","uptime_s":%d,"ts":%d,"period_s":60,"sys":{"slot":"%s","cpu_pct":%s,"mem_pct":%s,"data_pct":%s,"net_mbit":%s}}\n' \
+            "$(cut -d. -f1 /proc/uptime)" "$(date +%s)" "$slot" "$c" "$m" "$d" "$n"
+        # after a network failure the broker reports the end of the old connection up to 90 s late: say "online" again
+        k=$((k + 1))
+        [ $k = 3 ] && mosquitto_pub $B -t $T/status -m online
+    done
+}
+pause=2
+mosquitto_pub $B -t $T/status -m online || exit 1
+report | mosquitto_pub $B -k 60 -t $T/state -l --will-topic $T/status --will-payload offline --will-qos 1 --will-retain

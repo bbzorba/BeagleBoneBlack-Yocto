@@ -1,0 +1,10 @@
+[Unit]
+Description=Data kept over updates
+Before=local-fs.target
+[Mount]
+What=/dev/slots/data
+Where=/data
+Type=ext4
+Options=noatime,nosuid,nodev,noexec
+[Install]
+WantedBy=local-fs.target

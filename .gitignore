@@ -1,0 +1,5 @@
+sources/
+build*/
+keys/
+local.mk
+__pycache__/

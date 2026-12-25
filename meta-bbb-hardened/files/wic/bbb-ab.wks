@@ -1,0 +1,7 @@
+# SD card with two root file systems. The U-Boot environment lies twice between the partition table and the
+# first partition: 1 MiB and 1.5 MiB, 128 KiB each (u-boot/files/bbb.cfg, fw_env.config).
+part /boot --source bootimg_partition --ondisk mmcblk0 --fstype=vfat --label boot --active --align 4096 --fixed-size 32 --no-fstab-update
+part / --source rootfs --ondisk mmcblk0 --fstype=ext4 --label root --align 4096 --fixed-size 400 --no-fstab-update
+part --source rootfs --ondisk mmcblk0 --fstype=ext4 --label root --align 4096 --fixed-size 400 --no-fstab-update
+part --ondisk mmcblk0 --fstype=ext4 --label data --align 4096 --fixed-size 512 --no-fstab-update
+bootloader --ptable msdos

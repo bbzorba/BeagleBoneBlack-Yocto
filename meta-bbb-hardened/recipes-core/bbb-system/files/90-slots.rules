@@ -1,0 +1,5 @@
+# the same names on the board (SD card) and in the emulator (virtio disk)
+SUBSYSTEM=="block", KERNEL=="mmcblk0|vda", SYMLINK+="slots/disk"
+SUBSYSTEM=="block", KERNEL=="mmcblk0p2|vda2", SYMLINK+="slots/a"
+SUBSYSTEM=="block", KERNEL=="mmcblk0p3|vda3", SYMLINK+="slots/b"
+SUBSYSTEM=="block", KERNEL=="mmcblk0p4|vda4", SYMLINK+="slots/data"

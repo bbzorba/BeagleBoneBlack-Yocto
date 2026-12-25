@@ -1,0 +1,27 @@
+#!/bin/sh
+# Decides whether a new system stays. After an update (marker written by RAUC) it must get an address and accept SSH
+# within 2 minutes, otherwise it is marked bad and the board goes back to the previous system. Without the marker it only
+# checks that SSH is on, so a pulled network cable never makes a proven system restart.
+NEW=/data/rauc/update-pending
+ok() { systemctl -q is-active sshd.socket || systemctl -q is-active sshd.service; }
+if [ ! -e $NEW ]; then
+    ok
+    exit
+fi
+i=0
+while [ $i -lt 60 ]; do
+    if ok && ip -4 route show default | grep -q .; then
+        echo "new system is healthy"
+        rm -f $NEW
+        sync
+        exit 0
+    fi
+    i=$((i + 1))
+    sleep 2
+done
+echo "new system has no network or SSH: back to the previous one"
+rm -f $NEW
+rauc status mark-bad booted
+sync
+systemctl --no-block reboot
+exit 1

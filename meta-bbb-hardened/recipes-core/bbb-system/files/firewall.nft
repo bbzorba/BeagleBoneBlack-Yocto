@@ -1,0 +1,20 @@
+flush ruleset
+table inet filter {
+    chain input {
+        type filter hook input priority filter; policy drop;
+        iif "lo" accept
+        ct state established,related accept
+        icmp type echo-request limit rate 5/second accept
+        udp sport 67 udp dport 68 accept
+        # SSH from private networks only
+        ip saddr { 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16 } tcp dport 22 accept
+    }
+    chain forward {
+        type filter hook forward priority filter; policy drop;
+    }
+    chain output {
+        type filter hook output priority filter; policy accept;
+        # IPv6 is switched off
+        meta nfproto ipv6 oif != "lo" drop
+    }
+}

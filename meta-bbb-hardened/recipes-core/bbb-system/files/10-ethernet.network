@@ -1,0 +1,12 @@
+[Match]
+Type=ether
+[Network]
+DHCP=ipv4
+LinkLocalAddressing=no
+IPv6AcceptRA=no
+LLMNR=no
+MulticastDNS=no
+[DHCPv4]
+# the machine ID changes at each start (read-only system): without this the address would too
+ClientIdentifier=mac
+UseHostname=no
