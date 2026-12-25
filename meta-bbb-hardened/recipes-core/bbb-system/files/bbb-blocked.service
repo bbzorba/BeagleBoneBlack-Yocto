@@ -1,0 +1,24 @@
+[Unit]
+Description=Counter of blocked access attempts
+After=firewall.service systemd-tmpfiles-setup.service
+Requires=firewall.service
+[Service]
+ExecStart=/usr/libexec/bbb-blocked
+Restart=always
+RestartSec=15
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/run/bbb
+ProtectHome=yes
+PrivateDevices=yes
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_NETLINK
+RestrictNamespaces=yes
+CapabilityBoundingSet=CAP_NET_ADMIN
+SystemCallFilter=@system-service
+MemoryDenyWriteExecute=yes
+[Install]
+WantedBy=multi-user.target

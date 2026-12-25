@@ -1,25 +1,38 @@
 [Unit]
-Description=Report to the MQTT broker
+Description=Study room node (MQTT)
 Wants=network-online.target time-sync.target
-After=network-online.target time-sync.target
+After=network-online.target time-sync.target bbb-health.service
+RequiresMountsFor=/data
 StartLimitIntervalSec=0
 [Service]
-ExecStart=/usr/libexec/bbb-report
+Type=notify
+ExecStart=/usr/libexec/bbb-node
+WatchdogSec=300
 Restart=always
 RestartSec=15
-DynamicUser=yes
+User=bbb-node
+UMask=0077
 NoNewPrivileges=yes
 ProtectSystem=strict
+ReadWritePaths=/data/node
 ProtectHome=yes
 PrivateDevices=yes
 PrivateTmp=yes
 ProtectKernelTunables=yes
 ProtectKernelModules=yes
+ProtectKernelLogs=yes
 ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
 RestrictAddressFamilies=AF_INET AF_UNIX
 RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
 CapabilityBoundingSet=
+SystemCallArchitectures=native
 SystemCallFilter=@system-service
 MemoryDenyWriteExecute=yes
+MemoryMax=32M
 [Install]
 WantedBy=multi-user.target

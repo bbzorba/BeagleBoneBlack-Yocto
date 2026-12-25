@@ -4,7 +4,7 @@
 usage: emu_test.py <deploy dir> <keys dir> <work dir>
 Not covered: the board's own first boot stage (MLO), its device tree, Ethernet chip and watchdog.
 """
-import os, re, shutil, socket, subprocess, sys, time
+import json, os, re, shutil, socket, subprocess, sys, time
 
 deploy, keys, work = (os.path.abspath(p) for p in sys.argv[1:4])
 PORT, M = 2222, "beaglebone-yocto"
@@ -51,6 +51,13 @@ def boots():
 def update(path):
     with open(path, "rb") as f:
         return ssh("sudo bbb-update", stdin=f)
+
+
+def report():
+    """the node's last message from the public broker (the emulator has its own topic)"""
+    r = sh("mosquitto_sub", "-h", "broker.hivemq.com", "-p", "8883", "--capath", "/etc/ssl/certs", "-t", "bbzorba/home-hub/v1/emu_test/state",
+           "-R", "-C", "1", "-W", "75")
+    return json.loads(r.stdout) if r.stdout.strip() else {}
 
 
 def make_foreign():
@@ -112,8 +119,8 @@ try:
     fw = q("sudo nft list ruleset")
     check("firewall blocks everything else", "hook input priority filter; policy drop" in fw and "tcp dport 22" in fw)
     check("services are locked in (seccomp works)", "+SECCOMP" in q("systemctl --version") and q("ls /usr/lib/libseccomp.so.2") != "")
-    rp = q("systemctl show -p MainPID --value bbb-report")
-    check("MQTT reporter runs without rights", "Seccomp:\t2" in q(f"sudo cat /proc/{rp}/status") and "CapEff:\t0000000000000000" in q(f"sudo cat /proc/{rp}/status"), q("systemctl is-active bbb-report"))
+    rp = q("systemctl show -p MainPID --value bbb-node")
+    check("node service runs without rights", "Seccomp:\t2" in q(f"sudo cat /proc/{rp}/status") and "CapEff:\t0000000000000000" in q(f"sudo cat /proc/{rp}/status"), q("systemctl is-active bbb-node"))
     check("no login prompt", q("systemctl list-units '*getty@*' --no-legend --plain") == "")
     check("passwords locked", q("sudo cut -d: -f2 /etc/shadow | grep -vc '^[*!]'") == "0")
     check("no /dev/mem", q("ls /dev/mem 2>/dev/null") == "")
@@ -121,6 +128,21 @@ try:
     hostkey = q("sudo sha256sum /data/ssh/ssh_host_ed25519_key.pub")
     check("SSH host key lies on the data partition", len(hostkey) > 60)
     print("INFO " + q("free -m | sed -n 2p; df -h / | tail -1; systemd-analyze 2>/dev/null | head -1").replace("\n", " | "))
+
+    # what the node reports: three knocks on a closed port must show up
+    for _ in range(3):
+        try:
+            c = socket.create_connection(("127.0.0.1", 2223), 1)
+            time.sleep(0.3)
+            c.close()
+        except OSError:
+            pass
+    time.sleep(65)
+    check("blocked access attempts are counted", int(q("cat /run/bbb/blocked") or 0) > 0, q("cat /run/bbb/blocked"))
+    j = report()
+    print("INFO " + json.dumps(j))
+    check("node reports over MQTT", j.get("sys", {}).get("slot") == "A" and j["sys"]["boot_s"] > 0 and j["net"]["win_min"] > 0 and j["net"]["broker_ms"] > 0)
+    check("no failed start of the node service", q("systemctl show -p NRestarts --value bbb-node bbb-blocked").split() == ["0", "0"], q("journalctl -u bbb-node -o cat | tail -3"))
 
     n = boots()
     r = update(f"{deploy}/bbb-bundle-{M}.raucb")
@@ -173,6 +195,9 @@ try:
     check("it gives up and restarts", wait_boot(n + 2, 400))
     slot, state = wait_up()
     check("back on system B after the failed health check", slot == "B", state)
+    check("update history: 1 stayed, 2 rolled back", q("cat /data/updates/count") == "1 2", q("cat /data/updates/count"))
+    j = report()
+    check("the 24 h memory survives restarts", j.get("upd") == {"ok": 1, "back": 2} and j["net"]["win_min"] > 5, json.dumps(j.get("net")))
 finally:
     vm.kill()
 print(f"\n{'ALL PASSED' if not fails else 'FAILED: ' + ', '.join(fails)}")

@@ -1,5 +1,6 @@
 flush ruleset
 table inet filter {
+    counter blocked { }
     chain input {
         type filter hook input priority filter; policy drop;
         iif "lo" accept
@@ -8,6 +9,8 @@ table inet filter {
         udp sport 67 udp dport 68 accept
         # SSH from private networks only
         ip saddr { 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16 } tcp dport 22 accept
+        # access attempts from other devices; broadcasts of the home network do not count
+        ct state new meta pkttype host counter name blocked drop
     }
     chain forward {
         type filter hook forward priority filter; policy drop;

@@ -1,0 +1,7 @@
+#!/bin/sh
+# Only root may read the firewall: writes the number of blocked access attempts since the start to /run/bbb/blocked.
+while :; do
+    n=$(nft list counter inet filter blocked | sed -n 's/.*packets \([0-9]*\).*/\1/p')
+    [ -n "$n" ] && echo "$n" > /run/bbb/blocked.new && mv /run/bbb/blocked.new /run/bbb/blocked
+    sleep 60
+done

@@ -1,26 +1,43 @@
 #!/bin/sh
-# Decides whether a new system stays. After an update (marker written by RAUC) it must get an address and accept SSH
-# within 2 minutes, otherwise it is marked bad and the board goes back to the previous system. Without the marker it only
-# checks that SSH is on, so a pulled network cable never makes a proven system restart.
+# Decides whether a new system stays. After an update (marker written by RAUC, it holds the slot that ran before) the new
+# system must get an address and accept SSH within 2 minutes, otherwise it is marked bad and the board goes back to the
+# previous one. Otherwise it only checks that SSH is on, so a pulled network cable never makes a proven system restart.
+# /data/updates/count: "<updates that stayed> <updates that were rolled back>"
 NEW=/data/rauc/update-pending
+COUNT=/data/updates/count
+slot=$(sed 's/.*rauc.slot=\([AB]\).*/\1/' /proc/cmdline)
 ok() { systemctl -q is-active sshd.socket || systemctl -q is-active sshd.service; }
+count() {
+    good=0 back=0
+    [ -r $COUNT ] && read -r good back < $COUNT
+    case "$good$back" in *[!0-9]*|'') good=0 back=0 ;; esac
+    [ "$1" = good ] && good=$((good + 1)) || back=$((back + 1))
+    mkdir -p /data/updates
+    echo "$good $back" > $COUNT.new && mv $COUNT.new $COUNT
+    rm -f $NEW
+    sync
+}
+ready() { cut -d. -f1 /proc/uptime > /run/bbb/boot_s; exit 0; }
+if [ -e $NEW ] && [ "$(cat $NEW)" = "$slot" ]; then
+    echo "the update did not start, this is the previous system again"
+    count back
+fi
 if [ ! -e $NEW ]; then
-    ok
-    exit
+    ok || exit 1
+    ready
 fi
 i=0
 while [ $i -lt 60 ]; do
     if ok && ip -4 route show default | grep -q .; then
         echo "new system is healthy"
-        rm -f $NEW
-        sync
-        exit 0
+        count good
+        ready
     fi
     i=$((i + 1))
     sleep 2
 done
 echo "new system has no network or SSH: back to the previous one"
-rm -f $NEW
+count back
 rauc status mark-bad booted
 sync
 systemctl --no-block reboot

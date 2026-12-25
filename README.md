@@ -1,7 +1,9 @@
 # BeagleBoneBlack-Yocto
 
 Small, hardened Linux for the **BeagleBone Black**, built with Yocto 6.0 (wrynose). It is the study room node of my home network:
-Ethernet, no Wi-Fi, reports its state over MQTT/TLS to the Live Lab page.
+Ethernet, no Wi-Fi, reports its state over MQTT/TLS to the Live Lab page and watches the other nodes.
+
+How it is built, started and debugged inside, with block and sequence diagrams: [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## How updates work
 
@@ -38,13 +40,27 @@ First start, either way:
 The chip starts from the internal memory (eMMC) first. To start from the card: hold **S2** while the power comes on, or clear the old
 first-stage loader once (sector 256 of the eMMC; save it first, writing it back restores the old order).
 
+## What it reports
+
+`bbb-node` starts with the system and publishes once a minute to `<prefix>/study_room/state`:
+
+| field | meaning |
+|---|---|
+| `sys` | running copy (A/B), CPU, memory, data partition, Ethernet speed, seconds from kernel start to "healthy" |
+| `net` | answer time of the MQTT broker, minutes without it in the last 24 h |
+| `up` | how much of the last 24 h the hub, the living room node and the bathroom node were online, in % |
+| `sec` | access attempts blocked by the firewall in the last 24 h (broadcasts do not count) |
+| `upd` | updates that stayed, updates that were taken back |
+
+The 24 h values survive restarts and updates. The broker is public: no names, addresses or keys in the messages.
+
 ## Tested
 
-`make emu` (QEMU, 30 checks) and on the board, 2026-12-25:
+`make emu` (QEMU, 36 checks) and on the board, 2026-12-25:
 
 | case | result on the board |
 |---|---|
-| signed update over Ethernet | installed in 19 s, back online after 90-105 s, SSH identity kept |
+| signed update over Ethernet | installed in 19 s, back online after 77-105 s, SSH identity kept |
 | new kernel hangs | watchdog reset 3 times, then back to the old system without help (about 4.5 minutes) |
 
 Only in the emulator: changed update refused, foreign signature refused, kernel file destroyed, new system without network.
@@ -60,7 +76,8 @@ Not tested: power cut while an update is written, long-term run.
 | firewall | everything incoming is dropped except SSH from private networks, ping (5/s) and DHCP; IPv6 off; without a firewall the network does not start |
 | kernel | no /dev/mem, kexec or kcore; stack protector, FORTIFY, usercopy checks, memory cleared on allocation, no unprivileged BPF |
 | programs | built with PIE, RELRO, stack protector, FORTIFY |
-| report service | own throw-away user, no rights, sees no home, devices or writable system |
+| node service | own user without rights, sees no home or devices, may write only its own folder on `/data` |
+| LEDs | off after the start, programs can switch them on |
 | hang | hardware watchdog restarts the board after 30 s (60 s while starting) |
 
 Known limits: no secure boot (the AM3358 on this board has no user keys), so someone with physical access can change the card.

@@ -1,5 +1,5 @@
 #!/bin/sh
-# called by RAUC after an update: the next start is a trial (bbb-health)
+# called by RAUC after an update: the next start is a trial (bbb-health); remembers the slot that runs now
 mkdir -p /data/rauc
-touch /data/rauc/update-pending
+sed 's/.*rauc.slot=\([AB]\).*/\1/' /proc/cmdline > /data/rauc/update-pending
 sync

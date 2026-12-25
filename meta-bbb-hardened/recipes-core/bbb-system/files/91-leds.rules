@@ -1,0 +1,2 @@
+# the board's LEDs stay off to save power; programs may still switch them
+SUBSYSTEM=="leds", ACTION=="add", ATTR{trigger}="none", ATTR{brightness}="0"
