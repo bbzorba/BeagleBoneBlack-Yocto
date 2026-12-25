@@ -33,4 +33,5 @@ ssh:
 	$(SSH)
 test:
 	$(MAKE) -C apps test
+	mkdir -p build
 	cc -Wall -Wextra -Werror -o build/test_day meta-bbb-hardened/recipes-core/bbb-node/files/test_day.c && build/test_day
